@@ -1,19 +1,46 @@
-# Harness Engineering — Quick Actionable Guide
+# 🛠️ Harness Engineering — Quick Actionable Guide
 
-*Distilled from the [Learn Harness Engineering](https://github.com/walkinglabs/learn-harness-engineering) course by WalkingLabs, which synthesizes harness engineering theory and practice from [OpenAI](https://openai.com/index/harness-engineering/), [Anthropic](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), and industry practitioners into 12 lectures and 6 hands-on projects.*
+*Distilled from the [Learn Harness Engineering](https://github.com/walkinglabs/learn-harness-engineering) course by WalkingLabs, which synthesizes harness engineering theory and practice from [OpenAI](https://openai.com/index/harness-engineering/), [Anthropic](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), and industry practitioners.*
 
 > **The model is smart. The harness makes it reliable.**
 > — A well-harnessed agent spent \$200/6hrs and built a working game. Without a harness, same model spent \$9/20min and produced garbage. The model didn't change. The harness did.
 
-**Hard numbers:**
-- SWE-bench Verified top agents: ~50-60% pass rate — on *curated* tasks with clear descriptions. In real repos? Even lower.
-- OpenAI's million-line experiment: 3 engineers + Codex → ~1,500 PRs over 5 months, ~3.5 PRs/person/day — but only after investing heavily in harness infrastructure.
-- A team added `AGENTS.md` to a FastAPI project: same model went from failing all 3 runs to succeeding all 3 runs, with ~60% better context efficiency.
-- A TypeScript + React project went from 20% success rate (bare repo) → 100% (full harness). Model never changed.
+**📊 Hard numbers:**
+- 📉 SWE-bench Verified top agents: ~50-60% pass rate — on *curated* tasks with clear descriptions. In real repos? Even lower.
+- 🏗️ OpenAI's million-line experiment: 3 engineers + Codex → ~1,500 PRs over 5 months, ~3.5 PRs/person/day — but only after investing heavily in harness infrastructure.
+- 📄 A team added `AGENTS.md` to a FastAPI project: same model went from failing all 3 runs to succeeding all 3 runs, with ~60% better context efficiency.
+- 🚀 A TypeScript + React project went from 20% success rate (bare repo) → 100% (full harness). Model never changed.
 
 ---
 
-## What Is Harness Engineering?
+## 📑 Table of Contents
+
+- [🔍 What Is Harness Engineering?](#-what-is-harness-engineering)
+- [🧩 The 5 Subsystems of a Harness](#-the-5-subsystems-of-a-harness)
+- [🚀 Quick Start: Your Minimal Harness (Do This Today)](#-quick-start-your-minimal-harness-do-this-today)
+- [📐 The 12 Core Principles](#-the-12-core-principles)
+  - [Principle 1: Strong Models ≠ Reliable Execution](#principle-1-strong-models--reliable-execution)
+  - [Principle 2: A Harness Is 5 Subsystems, Not a Better Prompt](#principle-2-a-harness-is-5-subsystems-not-a-better-prompt)
+  - [Principle 3: The Repo Is the Single Source of Truth](#principle-3-the-repo-is-the-single-source-of-truth)
+  - [Principle 4: Split Instructions — Don't Use One Giant File](#principle-4-split-instructions--dont-use-one-giant-file)
+  - [Principle 5: Persist Context Across Sessions](#principle-5-persist-context-across-sessions)
+  - [Principle 6: Initialize Before Every Session](#principle-6-initialize-before-every-session)
+  - [Principle 7: One Feature at a Time — No Overreach (WIP=1)](#principle-7-one-feature-at-a-time--no-overreach-wip1)
+  - [Principle 8: Feature Lists Are Harness Primitives](#principle-8-feature-lists-are-harness-primitives)
+  - [Principle 9: Don't Let Agents Declare Victory Early](#principle-9-dont-let-agents-declare-victory-early)
+  - [Principle 10: Only Full-Pipeline Verification Counts](#principle-10-only-full-pipeline-verification-counts)
+  - [Principle 11: Make the Agent's Runtime Observable](#principle-11-make-the-agents-runtime-observable)
+  - [Principle 12: Every Session Must Leave a Clean State](#principle-12-every-session-must-leave-a-clean-state)
+- [🔄 The Agent Session Lifecycle](#-the-agent-session-lifecycle-follow-this-every-time)
+- [⚖️ Without Harness vs. With Harness](#%EF%B8%8F-without-harness-vs-with-harness)
+- [📝 Additional Templates Worth Adding](#-additional-templates-worth-adding)
+- [🎯 Key Takeaways](#-key-takeaways)
+- [🔬 How to Diagnose Harness Quality](#-how-to-diagnose-harness-quality)
+- [📚 References](#-references)
+
+---
+
+## 🔍 What Is Harness Engineering?
 
 Harness engineering is **building a complete working environment around an AI coding agent** so it produces reliable results. It's NOT about writing better prompts. It's about designing the **system** the model operates inside.
 
@@ -34,21 +61,21 @@ You → give task → Agent reads harness files → Agent executes
 
 ---
 
-## The 5 Subsystems of a Harness
+## 🧩 The 5 Subsystems of a Harness
 
 Every effective harness has exactly five parts:
 
 | # | Subsystem | Job | Key Files |
 |---|-----------|-----|-----------|
-| 1 | **Instructions** | Tell the agent what to do, in what order, what to read first | `AGENTS.md`, `CLAUDE.md`, `docs/` |
-| 2 | **State** | Track what's done, in-progress, and next. Persisted to disk so the next session picks up exactly where the last left off | `claude-progress.md`, `feature_list.json`, `git log` |
-| 3 | **Verification** | Only passing tests count as evidence. Agent cannot declare victory without proof | tests, lint, type-check, smoke runs |
-| 4 | **Scope** | Constrain agent to ONE feature at a time. No overreach. No half-finishing three things | feature boundaries, definition of done |
-| 5 | **Session Lifecycle** | Initialize at start. Clean up at end. Leave a clean restart path | `init.sh`, handoff notes, clean commits |
+| 1 | 📋 **Instructions** | Tell the agent what to do, in what order, what to read first | `AGENTS.md`, `CLAUDE.md`, `docs/` |
+| 2 | 💾 **State** | Track what's done, in-progress, and next. Persisted to disk so the next session picks up exactly where the last left off | `claude-progress.md`, `feature_list.json`, `git log` |
+| 3 | ✅ **Verification** | Only passing tests count as evidence. Agent cannot declare victory without proof | tests, lint, type-check, smoke runs |
+| 4 | 🎯 **Scope** | Constrain agent to ONE feature at a time. No overreach. No half-finishing three things | feature boundaries, definition of done |
+| 5 | 🔄 **Session Lifecycle** | Initialize at start. Clean up at end. Leave a clean restart path | `init.sh`, handoff notes, clean commits |
 
 ---
 
-## Quick Start: Your Minimal Harness (Do This Today)
+## 🚀 Quick Start: Your Minimal Harness (Do This Today)
 
 Drop these 4 files into your project root:
 
@@ -127,7 +154,7 @@ echo "=== Environment healthy ==="
 
 ---
 
-## The 12 Core Principles
+## 📐 The 12 Core Principles
 
 ### Principle 1: Strong Models ≠ Reliable Execution
 **Problem:** Models ace benchmarks but fail on real multi-file engineering tasks.
@@ -354,7 +381,7 @@ Completion criteria:
 
 ---
 
-## The Agent Session Lifecycle (Follow This Every Time)
+## 🔄 The Agent Session Lifecycle (Follow This Every Time)
 
 ```
 START
@@ -384,20 +411,20 @@ WRAP UP
 
 ---
 
-## Without Harness vs. With Harness
+## ⚖️ Without Harness vs. With Harness
 
 | | Without Harness | With Harness |
 |---|---|---|
-| **Session start** | Agent starts fresh, no context | Agent reads progress, picks up where it left off |
-| **Scope** | Agent does random things | Agent works on one specific feature |
-| **"Done"** | Agent says "looks good" | Tests pass, lint clean, types check |
-| **Session end** | Half-committed mess | Clean state, progress logged, ready for next session |
-| **Your role** | Rescue & cleanup | Review & approve |
-| **Result** | You spend more time fixing than if you did it yourself | Agent does the work, you verify the result |
+| 🟡 **Session start** | Agent starts fresh, no context | Agent reads progress, picks up where it left off |
+| 🟡 **Scope** | Agent does random things | Agent works on one specific feature |
+| 🟡 **"Done"** | Agent says "looks good" | Tests pass, lint clean, types check |
+| 🟡 **Session end** | Half-committed mess | Clean state, progress logged, ready for next session |
+| 🟡 **Your role** | Rescue & cleanup | Review & approve |
+| 🟡 **Result** | You spend more time fixing than if you did it yourself | Agent does the work, you verify the result |
 
 ---
 
-## Additional Templates Worth Adding
+## 📝 Additional Templates Worth Adding
 
 ### `DECISIONS.md` — Prevent Next Session From Reversing Your Choices
 
@@ -459,23 +486,23 @@ WRAP UP
 
 ---
 
-## Key Takeaways
+## 🎯 Key Takeaways
 
-1. **The harness doesn't make the model smarter — it makes its output reliable**
-2. **Everything the agent needs must live in the repo** (if it can't see it, it doesn't exist)
-3. **One feature at a time** — scope is the most underrated lever
-4. **Never trust "done" without verification evidence** — tests must pass
-5. **Every session must leave a clean state** — the next session's success depends on it
-6. **State must persist to disk** — memory dies between sessions, files don't
-7. **Initialize before work, verify during work, clean up after work** — this is the lifecycle
-8. **When things fail, fix the harness first** — attribute failures to one of five layers, fix that layer, re-run
-9. **WIP=1** — finish one feature before starting the next. Less code, more completed features
-10. **Harness debt is real** — audit and simplify regularly. Rules that helped last month may be unnecessary overhead today
-11. **"Do less but finish" beats "do more but leave half-done"** — always
+1. 🔧 **The harness doesn't make the model smarter — it makes its output reliable**
+2. 📂 **Everything the agent needs must live in the repo** (if it can't see it, it doesn't exist)
+3. 🎯 **One feature at a time** — scope is the most underrated lever
+4. ✅ **Never trust "done" without verification evidence** — tests must pass
+5. 🧹 **Every session must leave a clean state** — the next session's success depends on it
+6. 💾 **State must persist to disk** — memory dies between sessions, files don't
+7. 🔄 **Initialize before work, verify during work, clean up after work** — this is the lifecycle
+8. 🔍 **When things fail, fix the harness first** — attribute failures to one of five layers, fix that layer, re-run
+9. 1️⃣ **WIP=1** — finish one feature before starting the next. Less code, more completed features
+10. ⚠️ **Harness debt is real** — audit and simplify regularly. Rules that helped last month may be unnecessary overhead today
+11. 🏁 **"Do less but finish" beats "do more but leave half-done"** — always
 
 ---
 
-## How to Diagnose Harness Quality
+## 🔬 How to Diagnose Harness Quality
 
 **Isometric Model Control:** Keep the model fixed. Remove harness components one at a time. Measure which removal causes the biggest performance drop. That's your bottleneck — focus your effort there.
 
@@ -489,7 +516,7 @@ WRAP UP
 
 ---
 
-## References
+## 📚 References
 
 - [OpenAI: Harness Engineering](https://openai.com/index/harness-engineering/)
 - [Anthropic: Effective Harnesses for Long-Running Agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
